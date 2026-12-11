@@ -1,0 +1,6 @@
+{
+  "name": "Ekrisvi",
+  "description": "Download and install Ekrisvi directly to your iOS Settings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
