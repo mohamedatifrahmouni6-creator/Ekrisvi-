@@ -3,10 +3,8 @@ import {useEffect, useState} from 'react';
 import {EkrisviAppView} from './components/EkrisviAppView';
 import {EkrisviLogo} from './components/EkrisviLogo';
 import {IosSettingsPreview, type PreviewStage} from './components/IosSettingsPreview';
-import {downloadEkrisviProfile} from './utils/mobileconfig';
 
 const IOS_PUBLIC_URL = 'https://ekrisvi.vercel.app/ios';
-const TARGET_APP_URL = 'https://ekrisvi.vercel.app/?app=1';
 
 function checkIsAppMode(): boolean {
   if (typeof window === 'undefined') return false;
@@ -18,17 +16,7 @@ export default function App() {
     typeof window !== 'undefined' ? window.location.pathname : '/ios',
   );
   const [isAppMode, setIsAppMode] = useState<boolean>(checkIsAppMode);
-  const [isDownloading, setIsDownloading] = useState(false);
-  const [downloadStatus, setDownloadStatus] = useState<{
-    done: boolean;
-    signed: boolean;
-    verified: boolean;
-  }>({
-    done: false,
-    signed: false,
-    verified: false,
-  });
-  const [downloadError, setDownloadError] = useState<string | null>(null);
+  const [downloadStarted, setDownloadStarted] = useState(false);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [previewStage, setPreviewStage] = useState<PreviewStage>('downloaded');
 
@@ -48,24 +36,6 @@ export default function App() {
   if (isAppMode) {
     return <EkrisviAppView />;
   }
-
-  const handleDownloadProfile = async () => {
-    setIsDownloading(true);
-    setDownloadError(null);
-    try {
-      const result = await downloadEkrisviProfile({
-        appName: 'Ekrisvi',
-        targetUrl: TARGET_APP_URL,
-        iosPortalUrl: IOS_PUBLIC_URL,
-      });
-      setDownloadStatus({done: true, signed: result.signed, verified: result.verified});
-      setPreviewStage('downloaded');
-    } catch {
-      setDownloadError('Unable to prepare the profile package. Please try again in Safari.');
-    } finally {
-      setIsDownloading(false);
-    }
-  };
 
   const handleCopyUrl = async () => {
     try {
@@ -104,35 +74,25 @@ export default function App() {
               You can download Ekrisvi directly to your Settings.
             </p>
 
-            <button
-              type="button"
-              onClick={handleDownloadProfile}
-              disabled={isDownloading}
-              className="min-h-[48px] px-7 py-3 rounded-full bg-[#0076D6] hover:bg-[#0064B8] active:scale-[0.98] disabled:opacity-70 text-white text-[18px] sm:text-[19px] font-semibold inline-flex items-center justify-center gap-2.5 shadow-[0_8px_20px_-6px_rgba(0,118,214,0.45)] transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#0B1220] mb-7"
+            <a
+              href="/api/profile"
+              onClick={() => {
+                setDownloadStarted(true);
+                setPreviewStage('downloaded');
+              }}
+              className="min-h-[48px] px-7 py-3 rounded-full bg-[#0076D6] hover:bg-[#0064B8] active:scale-[0.98] text-white text-[18px] sm:text-[19px] font-semibold inline-flex items-center justify-center gap-2.5 shadow-[0_8px_20px_-6px_rgba(0,118,214,0.45)] transition-all whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#0B1220] mb-7"
             >
-              <span>{isDownloading ? 'Downloading…' : 'Download Ekrisvi'}</span>
+              <span>Download Ekrisvi</span>
               <Download className="w-5 h-5 shrink-0" aria-hidden="true" />
-            </button>
+            </a>
 
-            {downloadStatus.done && (
+            {downloadStarted && (
               <p
                 role="status"
                 className="text-sm font-medium flex items-center justify-center gap-1.5 mb-5 max-w-[340px] text-[#0B5E34]"
               >
                 <Check className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>
-                  {downloadStatus.verified
-                    ? 'Signed & verified profile ready — open Settings to install Ekrisvi.'
-                    : downloadStatus.signed
-                      ? 'Signed by Ekrisvi (Not Verified) — open Settings to install.'
-                      : 'Profile downloaded — open Settings to install Ekrisvi.'}
-                </span>
-              </p>
-            )}
-
-            {downloadError && (
-              <p role="alert" className="text-sm font-medium text-[#B91C1C] mb-5">
-                {downloadError}
+                <span>Signed by Ekrisvi — open Settings to install Ekrisvi.</span>
               </p>
             )}
 

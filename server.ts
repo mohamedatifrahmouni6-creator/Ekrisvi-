@@ -6,6 +6,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import dotenv from 'dotenv';
 import express, {type Request, type Response} from 'express';
+import forge from 'node-forge';
 
 dotenv.config();
 
@@ -14,6 +15,7 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT || 3000);
 const APP_NAME = 'Ekrisvi';
+const PROFILE_WEBCLIP_URL = 'https://vercel.app';
 const TARGET_WEBCLIP_URL = 'https://ekrisvi.vercel.app/?app=1';
 const LOGO_ASSET_PATH = path.resolve(__dirname, 'public/assets/aistudio/IMG_2021_c64c8c20.jpeg');
 const PRESIGNED_PROFILE_PATH = path.resolve(__dirname, 'public/Ekrisvi-signed.mobileconfig');
@@ -27,6 +29,67 @@ interface SigningMaterial {
 }
 
 let cachedSelfSignedPair: {certPem: string; keyPem: string} | null = null;
+let cachedForgeIdentity: {
+  cert: forge.pki.Certificate;
+  privateKey: forge.pki.rsa.PrivateKey;
+} | null = null;
+
+function getForgeSigningIdentity() {
+  if (cachedForgeIdentity) {
+    return cachedForgeIdentity;
+  }
+
+  const keys = forge.pki.rsa.generateKeyPair({bits: 2048});
+  const cert = forge.pki.createCertificate();
+  cert.publicKey = keys.publicKey;
+  cert.serialNumber = '01';
+
+  const now = new Date();
+  cert.validity.notBefore = new Date(now.getTime() - 60_000);
+  cert.validity.notAfter = new Date(now.getTime());
+  cert.validity.notAfter.setFullYear(now.getFullYear() + 1);
+
+  const attrs = [
+    {name: 'commonName', value: 'Ekrisvi'},
+    {name: 'organizationName', value: 'Ekrisvi'},
+  ];
+  cert.setSubject(attrs);
+  cert.setIssuer(attrs);
+  cert.setExtensions([
+    {name: 'basicConstraints', cA: true},
+    {
+      name: 'keyUsage',
+      keyCertSign: true,
+      digitalSignature: true,
+      nonRepudiation: true,
+    },
+  ]);
+
+  cert.sign(keys.privateKey, forge.md.sha256.create());
+  cachedForgeIdentity = {cert, privateKey: keys.privateKey};
+  return cachedForgeIdentity;
+}
+
+function signMobileconfigWithForge(xml: string): Buffer {
+  const {cert, privateKey} = getForgeSigningIdentity();
+  const p7 = forge.pkcs7.createSignedData();
+  p7.content = forge.util.createBuffer(xml, 'utf8');
+  p7.addCertificate(cert);
+  p7.addSigner({
+    key: privateKey,
+    certificate: cert,
+    digestAlgorithm: forge.pki.oids.sha256,
+    authenticatedAttributes: [
+      {type: forge.pki.oids.contentType, value: forge.pki.oids.data},
+      {type: forge.pki.oids.messageDigest},
+      {type: forge.pki.oids.signingTime, value: new Date().toISOString()},
+    ],
+  });
+  p7.sign();
+
+  const derBytes = forge.asn1.toDer(p7.toAsn1()).getBytes();
+  return Buffer.from(derBytes, 'binary');
+}
 
 function normalizePem(raw: string | undefined): string {
   if (!raw) return '';
@@ -120,7 +183,7 @@ function readDefaultLogoBase64(): string {
   return '';
 }
 
-function buildMobileconfigXml(iconBase64: string): string {
+function buildMobileconfigXml(iconBase64: string, webClipUrl: string): string {
   const rootUuid = crypto.randomUUID().toUpperCase();
   const clipUuid = crypto.randomUUID().toUpperCase();
   const iconBlock = iconBase64
@@ -155,7 +218,7 @@ ${iconBlock}        <key>IsRemovable</key>
         <key>Precomposed</key>
         <true/>
         <key>URL</key>
-        <string>${TARGET_WEBCLIP_URL}</string>
+        <string>${webClipUrl}</string>
       </dict>
     </array>
     <key>PayloadDescription</key>
@@ -229,6 +292,20 @@ async function startServer() {
   const app = express();
   app.use(express.json({limit: '350kb'}));
 
+  app.get('/api/profile', (_req: Request, res: Response) => {
+    try {
+      const iconBase64 = readDefaultLogoBase64();
+      const xml = buildMobileconfigXml(iconBase64, PROFILE_WEBCLIP_URL);
+      const signedDer = signMobileconfigWithForge(xml);
+      res.setHeader('Content-Type', 'application/x-apple-aspen-config');
+      res.setHeader('Content-Disposition', 'attachment; filename=ekrisvi.mobileconfig');
+      res.setHeader('Cache-Control', 'no-store');
+      res.send(signedDer);
+    } catch {
+      res.status(500).json({error: 'Failed to generate signed mobileconfig profile.'});
+    }
+  });
+
   app.get('/api/profile-status', (_req: Request, res: Response) => {
     if (hasPresignedProfile()) {
       res.json({signed: true, verified: true, source: 'presigned'});
@@ -264,7 +341,7 @@ async function startServer() {
       iconBase64 = readDefaultLogoBase64();
     }
 
-    const xml = buildMobileconfigXml(iconBase64);
+    const xml = buildMobileconfigXml(iconBase64, TARGET_WEBCLIP_URL);
 
     try {
       const material = resolveSigningMaterial();
