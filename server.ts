@@ -15,7 +15,7 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT || 3000);
 const APP_NAME = 'Ekrisvi';
-const PROFILE_WEBCLIP_URL = 'https://vercel.app';
+const PROFILE_WEBCLIP_URL = 'https://ekrisvi.vercel.app/?app=1';
 const TARGET_WEBCLIP_URL = 'https://ekrisvi.vercel.app/?app=1';
 const LOGO_ASSET_PATH = path.resolve(__dirname, 'public/assets/aistudio/IMG_2021_c64c8c20.jpeg');
 const PRESIGNED_PROFILE_PATH = path.resolve(__dirname, 'public/Ekrisvi-signed.mobileconfig');

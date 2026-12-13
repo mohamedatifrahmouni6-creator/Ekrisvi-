@@ -209,7 +209,7 @@ export function IosSettingsPreview({
                 <div className="min-w-0">
                   <p className="text-[15px] font-semibold text-white truncate">Ekrisvi</p>
                   <p className="text-[11px] text-[#8E8E93] truncate">
-                    https://vercel.app
+                    https://ekrisvi.vercel.app/?app=1
                   </p>
                   <p className="text-[11px] text-[#30D158] flex items-center gap-1 mt-0.5">
                     <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -239,7 +239,7 @@ export function IosSettingsPreview({
               </div>
               <p className="text-[12px] text-[#AEAEB2] leading-relaxed max-w-[240px] break-words">
                 Ekrisvi is installed on your Home Screen and opens{' '}
-                <span className="text-white">https://vercel.app</span>.
+                <span className="text-white">https://ekrisvi.vercel.app/?app=1</span>.
               </p>
               <button
                 type="button"

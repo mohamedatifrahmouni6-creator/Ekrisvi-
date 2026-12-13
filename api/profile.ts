@@ -5,7 +5,7 @@ import path from 'node:path';
 import forge from 'node-forge';
 
 const APP_NAME = 'Ekrisvi';
-const WEBCLIP_URL = 'https://vercel.app';
+const WEBCLIP_URL = 'https://ekrisvi.vercel.app/?app=1';
 
 let cachedSigningIdentity: {
   cert: forge.pki.Certificate;
