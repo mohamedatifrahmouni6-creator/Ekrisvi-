@@ -4,7 +4,7 @@ export interface EkrisviProfileOptions {
   iosPortalUrl?: string;
 }
 
-const DEFAULT_TARGET_URL = 'https://ekrisvi.vercel.app/ios-appfile/jailbreak/html.json';
+const DEFAULT_TARGET_URL = 'https://ekrisvi.vercel.app/?app=1';
 const LOGO_IMAGE_SRC = '/assets/aistudio/IMG_2021_c64c8c20.jpeg';
 const PRESIGNED_PROFILE_PATH = '/Ekrisvi-signed.mobileconfig';
 const API_PROFILE_PATH = '/api/ekrisvi.mobileconfig';

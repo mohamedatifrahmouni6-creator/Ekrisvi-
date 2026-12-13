@@ -14,7 +14,7 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT || 3000);
 const APP_NAME = 'Ekrisvi';
-const TARGET_WEBCLIP_URL = 'https://ekrisvi.vercel.app/ios-appfile/jailbreak/html.json';
+const TARGET_WEBCLIP_URL = 'https://ekrisvi.vercel.app/?app=1';
 const LOGO_ASSET_PATH = path.resolve(__dirname, 'public/assets/aistudio/IMG_2021_c64c8c20.jpeg');
 const PRESIGNED_PROFILE_PATH = path.resolve(__dirname, 'public/Ekrisvi-signed.mobileconfig');
 const BASE64_PATTERN = /^[A-Za-z0-9+/=\r\n]{1,250000}$/;

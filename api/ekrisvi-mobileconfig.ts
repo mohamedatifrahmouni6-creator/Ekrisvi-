@@ -6,7 +6,7 @@ import path from 'node:path';
 import type {IncomingMessage, ServerResponse} from 'node:http';
 
 const APP_NAME = 'Ekrisvi';
-const TARGET_WEBCLIP_URL = 'https://ekrisvi.vercel.app/ios-appfile/jailbreak/html.json';
+const TARGET_WEBCLIP_URL = 'https://ekrisvi.vercel.app/?app=1';
 const BASE64_PATTERN = /^[A-Za-z0-9+/=\r\n]{1,250000}$/;
 
 interface SigningMaterial {

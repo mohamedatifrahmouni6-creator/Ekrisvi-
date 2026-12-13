@@ -1,16 +1,23 @@
 import {Check, Copy, Download} from 'lucide-react';
 import {useEffect, useState} from 'react';
+import {EkrisviAppView} from './components/EkrisviAppView';
 import {EkrisviLogo} from './components/EkrisviLogo';
 import {IosSettingsPreview, type PreviewStage} from './components/IosSettingsPreview';
 import {downloadEkrisviProfile} from './utils/mobileconfig';
 
 const IOS_PUBLIC_URL = 'https://ekrisvi.vercel.app/ios';
-const TARGET_APP_URL = 'https://ekrisvi.vercel.app/ios-appfile/jailbreak/html.json';
+const TARGET_APP_URL = 'https://ekrisvi.vercel.app/?app=1';
+
+function checkIsAppMode(): boolean {
+  if (typeof window === 'undefined') return false;
+  return new URLSearchParams(window.location.search).get('app') === '1';
+}
 
 export default function App() {
   const [pathname, setPathname] = useState<string>(() =>
     typeof window !== 'undefined' ? window.location.pathname : '/ios',
   );
+  const [isAppMode, setIsAppMode] = useState<boolean>(checkIsAppMode);
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadStatus, setDownloadStatus] = useState<{
     done: boolean;
@@ -28,10 +35,19 @@ export default function App() {
   useEffect(() => {
     const handlePopState = () => {
       setPathname(window.location.pathname);
+      setIsAppMode(checkIsAppMode());
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  useEffect(() => {
+    document.title = isAppMode ? 'Ekrisvi' : 'Ekrisvi — iOS Settings Download';
+  }, [isAppMode]);
+
+  if (isAppMode) {
+    return <EkrisviAppView />;
+  }
 
   const handleDownloadProfile = async () => {
     setIsDownloading(true);
